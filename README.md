@@ -4,16 +4,16 @@ API REST em **Java 17 + Spring Boot 4 (MVC)** para controle de estoque de produt
 **total, disponível, reservado e bloqueado**, reservas e bloqueios identificáveis e liberáveis, e
 garantia de consistência sob concorrência. Persistência em **PostgreSQL (Amazon RDS)**.
 
-> **Demonstração online (temporária):** https://d2a24d0sjwri8v.cloudfront.net/swagger-ui.html
->
-> Swagger UI da API rodando na AWS, gravando no Amazon RDS. Fica no ar só durante o processo seletivo.
-> Para rodar localmente, sem nenhuma infraestrutura, veja a seção 6.
+> **Demonstração online: desativada em 28/11/2026.** Durante o processo seletivo, a API ficou publicada na
+> AWS (Swagger UI gravando no Amazon RDS). Ao fim da avaliação, toda a infraestrutura foi removida para zerar o
+> custo. Para rodar localmente, sem nenhuma infraestrutura, veja a seção 6; para recriar o ambiente na AWS, os
+> templates estão em `infra/`.
 
 ### Guia rápido para a avaliação
 
-- **Testar sem instalar nada:** abra a demonstração; a página inicial do Swagger tem um roteiro de um minuto.
 - **Rodar localmente** (JDK 17+, sem banco externo): `./mvnw spring-boot:run` e abra
-  `http://localhost:8080`. **Testes:** `./mvnw test` (97 testes).
+  `http://localhost:8080`; a página inicial do Swagger tem um roteiro de teste de um minuto.
+  **Testes:** `./mvnw test` (97 testes).
 
 | O que o case pede | Onde está |
 |---|---|
@@ -71,8 +71,8 @@ Reserva:  ATIVA ──liberar──▶ LIBERADA        Bloqueio:  ATIVO ──li
 
 Estados finais (`LIBERADA`, `EFETIVADA`, `LIBERADO`) não aceitam novas transições.
 
-Documentação interativa (Swagger UI): `http://localhost:8080/swagger-ui.html` na execução local, ou o
-link da demonstração online acima. A raiz (`/`) também redireciona para o Swagger, que está organizado na
+Documentação interativa (Swagger UI): `http://localhost:8080/swagger-ui.html` na execução local. A raiz (`/`)
+também redireciona para o Swagger, que está organizado na
 ordem do fluxo (**1. Produtos → 2. Movimentações → 3. Reservas → 4. Bloqueios**). A página inicial traz um
 roteiro de teste de um minuto, e cada operação descreve o efeito no saldo e os erros que pode devolver (400,
 404, 409, 422 e 500), com exemplos reais em português.
@@ -105,7 +105,8 @@ infra
 └── rds-env.ps1 / rds-env.sh         # Carregam endpoint e credenciais (Secrets Manager) no terminal
 ```
 
-Ambiente de demonstração na AWS (duas stacks, `us-east-2`):
+Ambiente de demonstração na AWS (duas stacks, `us-east-2`), usado durante a avaliação e removido em
+28/11/2026; os templates em `infra/` o recriam:
 
 ```
 Avaliador ──HTTPS──▶ CloudFront ──HTTP:80──▶ EC2 t4g.micro (app, perfil rds) ──TLS──▶ RDS PostgreSQL
@@ -181,8 +182,8 @@ HTTP → ProdutoController (valida DTO)
    `Integer`). Decimais (`2.7`, `2.0`), notação científica (`1e1`) e texto (`"3"`) são recusados com 400, em
    vez de arredondados. Uma entrada que ultrapassaria o limite é rejeitada como regra de negócio (422), sem
    alterar o saldo.
-9. **A infraestrutura na AWS é temporária.** Ela existe só durante o processo seletivo e os dados gravados
-   no RDS são descartáveis. Por isso o ambiente prioriza custo baixo e simplicidade, não alta
+9. **A infraestrutura na AWS é temporária.** Ela existiu só durante o processo seletivo e foi removida em
+   28/11/2026; os dados gravados no RDS eram descartáveis. Por isso o ambiente prioriza custo baixo e simplicidade, não alta
    disponibilidade (ver limitações).
 10. **Datas em UTC.** `dataCriacao` é um `LocalDateTime` (como no modelo pedido) gerado sempre em UTC por um
     `Clock` injetado, na precisão de microssegundos do banco; o contrato OpenAPI informa isso.
@@ -218,6 +219,10 @@ HTTP → ProdutoController (valida DTO)
 - **Lacunas de teste**: sem teste de API para o 409 de conflito esgotado e sem integração contínua (CI).
 
 ### Infraestrutura na AWS (ambiente temporário de avaliação)
+
+> As duas stacks (banco e API) foram removidas em 28/11/2026, ao fim da avaliação. Uma varredura da conta
+> confirmou que não restou nenhum recurso cobrado. As limitações abaixo descrevem o ambiente enquanto existiu e
+> continuam valendo se ele for recriado pelos templates em `infra/`.
 
 O ambiente de [`infra/rds-postgresql.yaml`](infra/rds-postgresql.yaml) foi dimensionado para ficar de pé
 apenas durante o processo seletivo. Ele **não** é um ambiente de produção:
@@ -680,6 +685,11 @@ Ferramenta utilizada: **Claude Code** (Claude), integrado ao projeto.
 17. *"Faça uma atualização final no arquivo .md e prepare um pacote final para ser enviado para os
     avaliadores"*. A IA acrescentou ao README um guia que liga cada requisito do PDF ao código e à seção
     correspondente, e verificou o repositório num clone limpo, como o avaliador fará.
+18. *"Desfaça a AWS"* e *"confira se algo está gerando custo [...] o custo deve ser zero"*. A IA listou o que
+    seria apagado e pediu confirmação, porque o banco não tinha backup. Removeu as duas stacks e varreu a
+    conta atrás de qualquer recurso cobrado. Um IP público que não estava nas stacks foi investigado antes de
+    ser tocado: era gerenciado pelo próprio RDS e saiu junto com o banco. Para conferir o saldo, a IA evitou a
+    API do Cost Explorer, que cobra por consulta, e usou a do plano Free, que é gratuita.
 
 ### Onde a IA mais ajudou
 - Gerar a estrutura completa (domínio, serviço, controllers, migration, testes) de forma consistente
